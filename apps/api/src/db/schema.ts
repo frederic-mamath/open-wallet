@@ -96,3 +96,18 @@ export const subscription = pgTable(
   },
   (t) => [index().on(t.userId), index().on(t.categoryId)],
 );
+
+export const income = pgTable(
+  "income",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    name: text("name").notNull(),
+    /** One payment, in minor units of the currency. Always positive. */
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    currency: text("currency").notNull(),
+    frequency: paymentFrequency("frequency").notNull(),
+    createdAt,
+  },
+  (t) => [index().on(t.userId)],
+);

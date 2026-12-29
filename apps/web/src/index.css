@@ -21,6 +21,11 @@
   --border: light-dark(oklch(0.89 0.008 160), oklch(0.32 0.012 160));
   --input: var(--border);
   --ring: var(--primary);
+  /* Chart roles. Good and critical only ever mean how the budget is doing. */
+  --chart-income: light-dark(#257de0, #338ced);
+  --chart-spending: light-dark(#7c827f, #8b918e);
+  --chart-good: #0aac23;
+  --chart-critical: #dc3c3d;
 }
 
 @theme inline {

@@ -12,6 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
+import { Route as AppDataRouteImport } from './routes/_app/data'
+import { Route as AppIncomeRouteImport } from './routes/_app/income'
 import { Route as AppSubscriptionsRouteImport } from './routes/_app/subscriptions'
 
 const AppRoute = AppRouteImport.update({
@@ -28,6 +31,21 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAccountsRoute = AppAccountsRouteImport.update({
+  id: '/accounts',
+  path: '/accounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDataRoute = AppDataRouteImport.update({
+  id: '/data',
+  path: '/data',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppIncomeRoute = AppIncomeRouteImport.update({
+  id: '/income',
+  path: '/income',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSubscriptionsRoute = AppSubscriptionsRouteImport.update({
   id: '/subscriptions',
   path: '/subscriptions',
@@ -37,10 +55,16 @@ const AppSubscriptionsRoute = AppSubscriptionsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/accounts': typeof AppAccountsRoute
+  '/data': typeof AppDataRoute
+  '/income': typeof AppIncomeRoute
   '/subscriptions': typeof AppSubscriptionsRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/accounts': typeof AppAccountsRoute
+  '/data': typeof AppDataRoute
+  '/income': typeof AppIncomeRoute
   '/subscriptions': typeof AppSubscriptionsRoute
   '/': typeof AppIndexRoute
 }
@@ -48,15 +72,27 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/accounts': typeof AppAccountsRoute
+  '/_app/data': typeof AppDataRoute
+  '/_app/income': typeof AppIncomeRoute
   '/_app/subscriptions': typeof AppSubscriptionsRoute
   '/_app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/subscriptions'
+  fullPaths:
+    '/' | '/login' | '/accounts' | '/data' | '/income' | '/subscriptions'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/subscriptions' | '/'
-  id: '__root__' | '/_app' | '/login' | '/_app/subscriptions' | '/_app/'
+  to: '/login' | '/accounts' | '/data' | '/income' | '/subscriptions' | '/'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/login'
+    | '/_app/accounts'
+    | '/_app/data'
+    | '/_app/income'
+    | '/_app/subscriptions'
+    | '/_app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -87,6 +123,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/accounts': {
+      id: '/_app/accounts'
+      path: '/accounts'
+      fullPath: '/accounts'
+      preLoaderRoute: typeof AppAccountsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/data': {
+      id: '/_app/data'
+      path: '/data'
+      fullPath: '/data'
+      preLoaderRoute: typeof AppDataRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/income': {
+      id: '/_app/income'
+      path: '/income'
+      fullPath: '/income'
+      preLoaderRoute: typeof AppIncomeRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/subscriptions': {
       id: '/_app/subscriptions'
       path: '/subscriptions'
@@ -98,11 +155,17 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAccountsRoute: typeof AppAccountsRoute
+  AppDataRoute: typeof AppDataRoute
+  AppIncomeRoute: typeof AppIncomeRoute
   AppSubscriptionsRoute: typeof AppSubscriptionsRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAccountsRoute: AppAccountsRoute,
+  AppDataRoute: AppDataRoute,
+  AppIncomeRoute: AppIncomeRoute,
   AppSubscriptionsRoute: AppSubscriptionsRoute,
   AppIndexRoute: AppIndexRoute,
 }

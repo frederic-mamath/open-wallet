@@ -33,16 +33,28 @@ function AppLayout() {
         <Button variant="ghost" className="ml-auto sm:order-last" onClick={signOut}>
           Sign out
         </Button>
-        <nav aria-label="Main" className="flex w-full gap-5 sm:w-auto">
+        <nav
+          aria-label="Main"
+          className="flex w-full flex-wrap gap-x-4 text-sm sm:w-auto sm:gap-x-5 sm:text-base"
+        >
           <Link to="/" className={linkClass}>
-            Accounts
+            Budget
+          </Link>
+          <Link to="/income" className={linkClass}>
+            Income
           </Link>
           <Link to="/subscriptions" className={linkClass}>
             Subscriptions
           </Link>
+          <Link to="/accounts" className={linkClass}>
+            Accounts
+          </Link>
+          <Link to="/data" className={linkClass}>
+            Data
+          </Link>
         </nav>
       </header>
-      <main className="mt-8 grid gap-10 md:grid-cols-[1fr_18rem]">
+      <main className="mt-8">
         <Outlet />
       </main>
     </div>

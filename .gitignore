@@ -10,6 +10,7 @@ dist/
 !.env.development
 
 # Never commit real bank data (use *.example.csv for fixtures)
+/open-wallet-*.json
 /data/
 /backups/
 *.csv

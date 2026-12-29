@@ -1,67 +1,96 @@
-import { type BankAccount, formatMoney } from "@open-wallet/shared";
+import { type Budget, buildBudgets } from "@open-wallet/shared";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { AddAccountForm, accountTypeLabels } from "@/components/add-account-form";
-import { accountsQuery, queryClient } from "@/lib/api";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CircleCheckIcon, TriangleAlertIcon } from "lucide-react";
+import { BudgetChart } from "@/components/budget-chart";
+import { incomesQuery, queryClient, subscriptionsQuery } from "@/lib/api";
+import { formatMonthly } from "@/lib/format";
 
 export const Route = createFileRoute("/_app/")({
-  loader: () => queryClient.ensureQueryData(accountsQuery),
-  component: AccountsPage,
+  loader: () =>
+    Promise.all([
+      queryClient.ensureQueryData(incomesQuery),
+      queryClient.ensureQueryData(subscriptionsQuery),
+    ]),
+  component: BudgetPage,
 });
 
-function AccountsPage() {
-  const { data: accounts } = useSuspenseQuery(accountsQuery);
+function BudgetPage() {
+  const { data: incomes } = useSuspenseQuery(incomesQuery);
+  const { data: subscriptions } = useSuspenseQuery(subscriptionsQuery);
+  const budgets = buildBudgets(incomes, subscriptions);
 
   return (
     <>
-      <section aria-labelledby="accounts-title">
-        <h1 id="accounts-title" className="text-2xl font-semibold tracking-tight">
-          Accounts
-        </h1>
-        {accounts.length === 0 ? (
-          <p className="mt-4 text-muted-foreground">
-            No accounts yet. Add your first one to start tracking its balance.
-          </p>
-        ) : (
-          <AccountList accounts={accounts} />
-        )}
-      </section>
-      <AddAccountForm />
+      <h1 className="text-2xl font-semibold tracking-tight">Budget</h1>
+      {budgets.length === 0 && (
+        <p className="mt-4 text-muted-foreground">
+          Add your <PageLink to="/income">income</PageLink> and{" "}
+          <PageLink to="/subscriptions">subscriptions</PageLink> to see where your money goes.
+        </p>
+      )}
+      {budgets.map((budget) => (
+        <BudgetSection key={budget.currency} budget={budget} />
+      ))}
     </>
   );
 }
 
-function AccountList({ accounts }: { accounts: BankAccount[] }) {
-  // Different currencies can't be added together, so each gets its own total.
-  const totals = new Map<string, number>();
-  for (const { currency, balanceMinor } of accounts) {
-    totals.set(currency, (totals.get(currency) ?? 0) + balanceMinor);
-  }
+function PageLink({ to, children }: { to: "/income" | "/subscriptions"; children: string }) {
   return (
-    <>
-      <dl className="mt-2 flex flex-wrap gap-x-6">
-        {[...totals].map(([currency, total]) => (
-          <div key={currency} className="flex gap-2">
-            <dt className="text-muted-foreground">Total {currency}</dt>
-            <dd className="font-medium tabular-nums">{formatMoney(total, currency)}</dd>
-          </div>
-        ))}
-      </dl>
-      <ul className="mt-6 divide-y border-y">
-        {accounts.map((account) => (
-          <li key={account.id} className="flex items-baseline justify-between gap-4 py-4">
-            <div className="min-w-0">
-              <p className="truncate font-medium">{account.name}</p>
-              <p className="truncate text-sm text-muted-foreground">
-                {[account.institution, accountTypeLabels[account.type]].filter(Boolean).join(", ")}
-              </p>
-            </div>
-            <p className="shrink-0 text-lg tabular-nums">
-              {formatMoney(account.balanceMinor, account.currency)}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </>
+    <Link to={to} className="text-primary underline underline-offset-4">
+      {children}
+    </Link>
+  );
+}
+
+function BudgetSection({ budget }: { budget: Budget }) {
+  const { currency, incomeYearly, spendingYearly, leftYearly, categories } = budget;
+  const share = (yearlyMinor: number) => {
+    if (incomeYearly <= 0) return "–";
+    const percent = Math.round((yearlyMinor / incomeYearly) * 100);
+    return percent === 0 && yearlyMinor > 0 ? "<1%" : `${percent}%`;
+  };
+  const short = leftYearly < 0;
+
+  return (
+    <section className="mt-4 mb-12" aria-label={`Budget in ${currency}`}>
+      <p className="flex items-center gap-2 text-3xl font-semibold tabular-nums">
+        {short ? (
+          <TriangleAlertIcon className="size-7 shrink-0 text-(--chart-critical)" aria-hidden />
+        ) : (
+          <CircleCheckIcon className="size-7 shrink-0 text-(--chart-good)" aria-hidden />
+        )}
+        {formatMonthly(Math.abs(leftYearly), currency)}
+        <span className="text-xl">{short ? "short each month" : "left each month"}</span>
+      </p>
+      <p className="mt-2 text-muted-foreground">
+        {incomeYearly > 0
+          ? `Subscriptions take ${share(spendingYearly)} of your income. `
+          : "No income added yet. "}
+        Everyday spending isn't tracked yet, so it isn't counted here.
+      </p>
+      <BudgetChart budget={budget} />
+      {categories.length > 0 && (
+        <table className="mt-4 w-full max-w-xl text-left tabular-nums">
+          <thead className="text-sm text-muted-foreground">
+            <tr className="border-b">
+              <th className="py-2 font-normal">Where it goes</th>
+              <th className="py-2 text-right font-normal">Per month</th>
+              <th className="py-2 text-right font-normal">Of income</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {categories.map(({ category, yearlyMinor }) => (
+              <tr key={category}>
+                <th className="py-2 font-normal break-words">{category}</th>
+                <td className="py-2 text-right">{formatMonthly(yearlyMinor, currency)}</td>
+                <td className="py-2 text-right">{share(yearlyMinor)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }

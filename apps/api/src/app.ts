@@ -5,6 +5,8 @@ import { ZodError } from "zod";
 import { type Auth, CLIENT_IP_HEADER, hasOwner } from "./auth";
 import type { Database } from "./db/client";
 import { accountRoutes } from "./routes/accounts";
+import { dataRoutes } from "./routes/data";
+import { incomeRoutes } from "./routes/incomes";
 import { subscriptionRoutes } from "./routes/subscriptions";
 
 declare module "fastify" {
@@ -87,6 +89,8 @@ export async function buildApp({ db, auth, appUrl, webRoot, server }: AppOptions
       });
       accountRoutes(scope, db);
       subscriptionRoutes(scope, db);
+      incomeRoutes(scope, db);
+      dataRoutes(scope, db);
     },
     { prefix: "/api" },
   );

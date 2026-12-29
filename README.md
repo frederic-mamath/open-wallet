@@ -3,9 +3,9 @@
 Self-hosted tracking of your bank accounts: what comes in, what goes out. Your data stays on your
 machine.
 
-**Status: early development.** You can add accounts and see their balances, and track
-subscriptions by category with their monthly and yearly cost. Importing transactions and monthly
-reports are not built yet.
+**Status: early development.** Enter your income and subscriptions, and a Sankey chart shows where the
+money goes and what is left each month. You can also list accounts with their balances. Everyday
+spending and importing bank transactions are not built yet.
 
 ## Run it with Docker
 
@@ -22,19 +22,19 @@ By default the app only answers on the machine it runs on. To reach it from othe
 such as Tailscale or a reverse proxy with HTTPS, and set `APP_URL` to the address you type in the
 browser. Don't expose it directly to the internet.
 
-### Back up and restore
+### Share it on a Tailscale network
+
+Leave the app bound to `127.0.0.1` and let Tailscale forward to it. In `.env`, set
+`APP_URL=http://<machine>.<tailnet>.ts.net:3000` and `TRUST_PROXY=true`, then:
 
 ```bash
-docker compose exec -T db pg_dump -U openwallet -Fc -N pgboss openwallet > open-wallet.dump
+tailscale serve --bg --http=3000 http://127.0.0.1:3000
 ```
 
-```bash
-docker compose stop app
-docker compose exec -T db pg_restore -U openwallet -d openwallet --clean --if-exists < open-wallet.dump
-docker compose start app
-```
+### Move your data
 
-The job queue (`pgboss`) is left out because the app rebuilds it at startup. The dump is not encrypted. Encrypt it before storing it elsewhere, and keep a copy of `.env`.
+The **Data** page exports everything to one JSON file and imports it again. Importing replaces what
+is already there. The file is not encrypted.
 
 ## Develop
 

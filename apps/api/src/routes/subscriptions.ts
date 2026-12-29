@@ -2,7 +2,7 @@ import { type Subscription, subscriptionInputSchema } from "@open-wallet/shared"
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import type { Database } from "../db/client";
+import type { Database, Executor } from "../db/client";
 import { category, subscription } from "../db/schema";
 
 const paramsSchema = z.object({ id: z.uuid() });
@@ -59,7 +59,11 @@ export function subscriptionRoutes(app: FastifyInstance, db: Database) {
 }
 
 /** Matches names regardless of case, so "car" and "Car" stay one category. */
-async function findOrCreateCategory(db: Database, userId: string, name: string): Promise<string> {
+export async function findOrCreateCategory(
+  db: Executor,
+  userId: string,
+  name: string,
+): Promise<string> {
   const find = () =>
     db
       .select({ id: category.id })

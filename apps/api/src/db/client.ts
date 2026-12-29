@@ -13,3 +13,5 @@ export async function connectDatabase(url: string, migrationsFolder: URL) {
   return { db, close: () => pool.end() };
 }
 export type Database = Awaited<ReturnType<typeof connectDatabase>>["db"];
+/** The database, or a transaction on it. */
+export type Executor = Database | Parameters<Parameters<Database["transaction"]>[0]>[0];

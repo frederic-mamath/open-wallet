@@ -2,6 +2,10 @@ import {
   type BankAccount,
   bankAccountSchema,
   type CreateBankAccount,
+  type ExportFile,
+  type Income,
+  type IncomeInput,
+  incomeSchema,
   type Subscription,
   type SubscriptionInput,
   subscriptionSchema,
@@ -53,3 +57,16 @@ export const saveSubscription = (input: SubscriptionInput, id?: string) =>
 
 export const deleteSubscription = (id: string) =>
   request(`/subscriptions/${id}`, { method: "DELETE" });
+
+export const incomesQuery = queryOptions({
+  queryKey: ["incomes"],
+  queryFn: async (): Promise<Income[]> => z.array(incomeSchema).parse(await request("/incomes")),
+});
+
+/** Updates the income with this id, or creates one when there is no id. */
+export const saveIncome = (input: IncomeInput, id?: string) =>
+  id ? send("PUT", `/incomes/${id}`, input) : send("POST", "/incomes", input);
+
+export const deleteIncome = (id: string) => request(`/incomes/${id}`, { method: "DELETE" });
+
+export const importData = (file: ExportFile) => send("POST", "/import", file);

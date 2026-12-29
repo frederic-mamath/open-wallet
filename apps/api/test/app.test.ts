@@ -168,3 +168,54 @@ it("keeps other users' subscriptions out of reach", async () => {
   const del = await app.inject({ method: "DELETE", url, headers: { cookie } });
   expect(del.statusCode).toBe(404);
 });
+
+it("creates, edits and deletes incomes", async () => {
+  const salary = { name: "Salary", amountMinor: 250_000, currency: "EUR", frequency: "monthly" };
+  const headers = { cookie };
+  const list = async () => (await app.inject({ url: "/api/incomes", headers })).json();
+
+  const created = await app.inject({
+    method: "POST",
+    url: "/api/incomes",
+    headers,
+    payload: salary,
+  });
+  expect(created.statusCode).toBe(201);
+  const url = `/api/incomes/${created.json().id}`;
+  const raise = { ...salary, amountMinor: 260_000 };
+  expect((await app.inject({ method: "PUT", url, headers, payload: raise })).statusCode).toBe(204);
+  expect(await list()).toMatchObject([raise]);
+  expect((await app.inject({ method: "DELETE", url, headers })).statusCode).toBe(204);
+  expect(await list()).toEqual([]);
+});
+
+it("imports an export, replacing only the owner's data", async () => {
+  const headers = { cookie };
+  const exported = async () => (await app.inject({ url: "/api/export", headers })).json();
+  const load = (payload: object) =>
+    app.inject({ method: "POST", url: "/api/import", headers, payload });
+  const money = { amountMinor: 1_000, currency: "EUR", frequency: "monthly" };
+  const file = {
+    app: "open-wallet",
+    version: 1,
+    accounts: [{ name: "Joint", type: "savings", currency: "EUR", openingBalanceMinor: 500 }],
+    incomes: [{ name: "Salary", ...money }],
+    subscriptions: [
+      { name: "Fuel card", category: "Car", ...money },
+      { name: "Rent", category: "Real estate", ...money },
+    ],
+  };
+
+  expect((await load(file)).statusCode).toBe(204);
+  expect(await exported()).toEqual(file);
+  // Importing the same file again changes nothing.
+  expect((await load(await exported())).statusCode).toBe(204);
+  expect(await exported()).toEqual(file);
+
+  const broken = { ...file, incomes: [{ name: "Salary", ...money, amountMinor: -1 }] };
+  expect((await load(broken)).statusCode).toBe(400);
+  expect(await exported()).toEqual(file);
+
+  expect(await connection.db.$count(subscription)).toBe(3); // two imported, one of another user
+  expect((await app.inject("/api/export")).statusCode).toBe(401);
+});
