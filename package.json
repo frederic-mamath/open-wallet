@@ -1,0 +1,29 @@
+{
+  "name": "open-wallet",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@10.21.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm -r build",
+    "typecheck": "tsc && pnpm -r --parallel typecheck",
+    "test": "pnpm -r --parallel test",
+    "test:e2e": "playwright test",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "db:up": "docker compose -f compose.dev.yml up -d --wait",
+    "db:down": "docker compose -f compose.dev.yml down",
+    "db:generate": "pnpm --filter @open-wallet/api db:generate"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.0.0",
+    "typescript": "^7.1.2"
+  }
+}

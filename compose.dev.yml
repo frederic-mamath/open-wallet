@@ -1,0 +1,20 @@
+# Development database only. Run the app itself with `pnpm dev`.
+name: open-wallet-dev
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: openwallet
+      POSTGRES_PASSWORD: openwallet
+      POSTGRES_DB: openwallet
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openwallet -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  db-data:

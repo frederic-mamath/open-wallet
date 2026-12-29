@@ -1,0 +1,23 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+
+# Secrets
+.env
+.env.*
+!.env.example
+!.env.development
+
+# Never commit real bank data (use *.example.csv for fixtures)
+/data/
+/backups/
+*.csv
+!*.example.csv
+*.ofx
+*.qif
+*.dump
+
+# Test output
+/test-results/
+/playwright-report/

@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --radius: 0.5rem;
+  --background: light-dark(oklch(0.985 0.003 160), oklch(0.17 0.008 160));
+  --foreground: light-dark(oklch(0.2 0.015 160), oklch(0.95 0.005 160));
+  --card: light-dark(oklch(1 0 0), oklch(0.21 0.01 160));
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: light-dark(oklch(0.42 0.09 160), oklch(0.78 0.12 160));
+  --primary-foreground: light-dark(oklch(0.99 0 0), oklch(0.18 0.02 160));
+  --secondary: light-dark(oklch(0.95 0.008 160), oklch(0.27 0.012 160));
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: light-dark(oklch(0.48 0.015 160), oklch(0.72 0.012 160));
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+  --destructive: light-dark(oklch(0.52 0.2 27), oklch(0.72 0.17 25));
+  --border: light-dark(oklch(0.89 0.008 160), oklch(0.32 0.012 160));
+  --input: var(--border);
+  --ring: var(--primary);
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

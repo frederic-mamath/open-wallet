@@ -1,0 +1,75 @@
+import { accountTypes } from "@open-wallet/shared";
+import {
+  bigint,
+  date,
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { user } from "./auth-schema";
+
+export * from "./auth-schema";
+
+const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const userId = () =>
+  text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" });
+
+export const bankAccountType = pgEnum("bank_account_type", accountTypes);
+
+export const bankAccount = pgTable(
+  "bank_account",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    name: text("name").notNull(),
+    institution: text("institution"),
+    type: bankAccountType("type").notNull(),
+    currency: text("currency").notNull(),
+    openingBalanceMinor: bigint("opening_balance_minor", { mode: "number" }).notNull().default(0),
+    createdAt,
+  },
+  (t) => [index().on(t.userId)],
+);
+
+export const category = pgTable(
+  "category",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    name: text("name").notNull(),
+    createdAt,
+  },
+  (t) => [unique().on(t.userId, t.name)],
+);
+
+export const transaction = pgTable(
+  "transaction",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    bankAccountId: uuid("bank_account_id")
+      .notNull()
+      .references(() => bankAccount.id, { onDelete: "cascade" }),
+    categoryId: uuid("category_id").references(() => category.id, { onDelete: "set null" }),
+    bookedOn: date("booked_on").notNull(),
+    label: text("label").notNull(),
+    /** Minor units of the bank account's currency. Negative means money going out. */
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    /** Shared by both sides of a transfer between own accounts, so reports can skip them. */
+    transferId: uuid("transfer_id"),
+    /** Identifies the source row, so importing the same file twice adds nothing. */
+    importKey: text("import_key"),
+    createdAt,
+  },
+  (t) => [
+    unique().on(t.bankAccountId, t.importKey),
+    index().on(t.bankAccountId, t.bookedOn),
+    index().on(t.categoryId),
+    index().on(t.transferId),
+  ],
+);

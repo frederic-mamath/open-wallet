@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+.git
+.env*
+data
+backups
+**/*.csv
+**/*.ofx
+**/*.qif
+**/*.dump
+test-results
+playwright-report
