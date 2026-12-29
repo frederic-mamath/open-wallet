@@ -3,9 +3,10 @@
 Self-hosted tracking of your bank accounts: what comes in, what goes out. Your data stays on your
 machine.
 
-**Status: early development.** Enter your income and subscriptions, and a Sankey chart shows where the
-money goes and what is left each month. You can also list accounts with their balances. Everyday
-spending and importing bank transactions are not built yet.
+**Status: early development.** Enter your income, subscriptions and
+monthly estimates for everyday spending, and a Sankey chart shows where the money goes and what is
+left each month. You can also list accounts with their balances. Importing bank transactions is not
+built yet.
 
 ## Run it with Docker
 

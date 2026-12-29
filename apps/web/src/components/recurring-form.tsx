@@ -1,12 +1,8 @@
-import {
-  type Frequency,
-  frequencies,
-  type RecurringInput,
-  toAmountInput,
-} from "@open-wallet/shared";
+import { type Frequency, frequencies, type RecurringInput } from "@open-wallet/shared";
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useRef } from "react";
 import type { z } from "zod";
+import { CategoryField, MoneyFields } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -79,52 +75,8 @@ export function RecurringForm<Input extends RecurringInput>(props: Props<Input>)
           required
         />
       </div>
-      {categories && (
-        <div className="grid gap-2">
-          <Label htmlFor="category">Category</Label>
-          <Input
-            id="category"
-            name="category"
-            list="categories"
-            maxLength={50}
-            autoComplete="off"
-            defaultValue={editing?.category}
-            aria-describedby="category-hint"
-            required
-          />
-          <datalist id="categories">
-            {[...new Set(categories)].map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-          <p id="category-hint" className="text-sm text-muted-foreground">
-            Pick one or type your own.
-          </p>
-        </div>
-      )}
-      <div className="grid grid-cols-[1fr_5rem] gap-3">
-        <div className="grid gap-2">
-          <Label htmlFor="amount">Amount</Label>
-          <Input
-            id="amount"
-            name="amount"
-            inputMode="decimal"
-            autoComplete="off"
-            defaultValue={editing && toAmountInput(editing.amountMinor, editing.currency)}
-            required
-          />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="currency">Currency</Label>
-          <Input
-            id="currency"
-            name="currency"
-            defaultValue={editing?.currency ?? "EUR"}
-            maxLength={3}
-            required
-          />
-        </div>
-      </div>
+      {categories && <CategoryField suggestions={categories} value={editing?.category} />}
+      <MoneyFields value={editing} />
       <div className="grid gap-2">
         <Label htmlFor="frequency">Paid</Label>
         <NativeSelect

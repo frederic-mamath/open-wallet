@@ -1,9 +1,10 @@
-import { type Budget, buildBudgets } from "@open-wallet/shared";
+import { type Budget, type BudgetCategory, buildBudgets } from "@open-wallet/shared";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CircleCheckIcon, TriangleAlertIcon } from "lucide-react";
 import { BudgetChart } from "@/components/budget-chart";
-import { incomesQuery, queryClient, subscriptionsQuery } from "@/lib/api";
+import { Estimates } from "@/components/estimates";
+import { estimatesQuery, incomesQuery, queryClient, subscriptionsQuery } from "@/lib/api";
 import { formatMonthly } from "@/lib/format";
 
 export const Route = createFileRoute("/_app/")({
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/_app/")({
     Promise.all([
       queryClient.ensureQueryData(incomesQuery),
       queryClient.ensureQueryData(subscriptionsQuery),
+      queryClient.ensureQueryData(estimatesQuery),
     ]),
   component: BudgetPage,
 });
@@ -18,7 +20,8 @@ export const Route = createFileRoute("/_app/")({
 function BudgetPage() {
   const { data: incomes } = useSuspenseQuery(incomesQuery);
   const { data: subscriptions } = useSuspenseQuery(subscriptionsQuery);
-  const budgets = buildBudgets(incomes, subscriptions);
+  const { data: estimates } = useSuspenseQuery(estimatesQuery);
+  const budgets = buildBudgets({ incomes, subscriptions, estimates });
 
   return (
     <>
@@ -32,6 +35,7 @@ function BudgetPage() {
       {budgets.map((budget) => (
         <BudgetSection key={budget.currency} budget={budget} />
       ))}
+      <Estimates usedCategories={subscriptions.map(({ category }) => category)} />
     </>
   );
 }
@@ -45,7 +49,8 @@ function PageLink({ to, children }: { to: "/income" | "/subscriptions"; children
 }
 
 function BudgetSection({ budget }: { budget: Budget }) {
-  const { currency, incomeYearly, spendingYearly, leftYearly, categories } = budget;
+  const { currency, incomeYearly, spendingYearly, estimatesYearly, leftYearly, categories } =
+    budget;
   const share = (yearlyMinor: number) => {
     if (incomeYearly <= 0) return "–";
     const percent = Math.round((yearlyMinor / incomeYearly) * 100);
@@ -66,9 +71,11 @@ function BudgetSection({ budget }: { budget: Budget }) {
       </p>
       <p className="mt-2 text-muted-foreground">
         {incomeYearly > 0
-          ? `Subscriptions take ${share(spendingYearly)} of your income. `
+          ? `Spending takes ${share(spendingYearly)} of your income. `
           : "No income added yet. "}
-        Everyday spending isn't tracked yet, so it isn't counted here.
+        {estimatesYearly > 0
+          ? `Includes ${formatMonthly(estimatesYearly, currency)} of estimates.`
+          : "Add estimates below to count everyday spending."}
       </p>
       <BudgetChart budget={budget} />
       {categories.length > 0 && (
@@ -81,9 +88,14 @@ function BudgetSection({ budget }: { budget: Budget }) {
             </tr>
           </thead>
           <tbody className="divide-y">
-            {categories.map(({ category, yearlyMinor }) => (
+            {categories.map(({ category, yearlyMinor, ...parts }) => (
               <tr key={category}>
-                <th className="py-2 font-normal break-words">{category}</th>
+                <th className="py-2 font-normal break-words">
+                  {category}
+                  <span className="block text-sm text-muted-foreground">
+                    {describeParts(parts, currency)}
+                  </span>
+                </th>
                 <td className="py-2 text-right">{formatMonthly(yearlyMinor, currency)}</td>
                 <td className="py-2 text-right">{share(yearlyMinor)}</td>
               </tr>
@@ -93,4 +105,14 @@ function BudgetSection({ budget }: { budget: Budget }) {
       )}
     </section>
   );
+}
+
+/** Says how much of a category is real and how much is a guess. */
+function describeParts(
+  { subscriptionsYearly, estimateYearly }: Omit<BudgetCategory, "category" | "yearlyMinor">,
+  currency: string,
+) {
+  if (estimateYearly === 0) return "Subscriptions";
+  if (subscriptionsYearly === 0) return "Estimate";
+  return `${formatMonthly(subscriptionsYearly, currency)} subscriptions, ${formatMonthly(estimateYearly, currency)} estimate`;
 }

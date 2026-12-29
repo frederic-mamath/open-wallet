@@ -1,9 +1,10 @@
 import { type ExportFile, exportFileSchema } from "@open-wallet/shared";
 import { asc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
+import { findOrCreateCategory } from "../categories";
 import type { Database } from "../db/client";
-import { bankAccount, category, income, subscription } from "../db/schema";
-import { findOrCreateCategory } from "./subscriptions";
+import { bankAccount, category, estimate, income, subscription } from "../db/schema";
+import { listEstimates, saveEstimate } from "./estimates";
 
 export function dataRoutes(app: FastifyInstance, db: Database) {
   app.get("/export", async (request, reply): Promise<ExportFile> => {
@@ -34,6 +35,7 @@ export function dataRoutes(app: FastifyInstance, db: Database) {
       accounts: accounts.map((a) => ({ ...a, institution: a.institution ?? undefined })),
       incomes,
       subscriptions: subscriptions.map((s) => ({ ...s.row, category: s.category })),
+      estimates: await listEstimates(db, userId),
     });
   });
 
@@ -43,6 +45,7 @@ export function dataRoutes(app: FastifyInstance, db: Database) {
     const { userId } = request;
     await db.transaction(async (tx) => {
       await tx.delete(subscription).where(eq(subscription.userId, userId));
+      await tx.delete(estimate).where(eq(estimate.userId, userId));
       await tx.delete(income).where(eq(income.userId, userId));
       await tx.delete(bankAccount).where(eq(bankAccount.userId, userId));
       await tx.delete(category).where(eq(category.userId, userId));
@@ -54,6 +57,7 @@ export function dataRoutes(app: FastifyInstance, db: Database) {
         const categoryId = await findOrCreateCategory(tx, userId, name);
         await tx.insert(subscription).values({ ...values, userId, categoryId });
       }
+      for (const values of file.estimates) await saveEstimate(tx, userId, values);
     });
     return reply.code(204).send();
   });

@@ -80,9 +80,32 @@ test("owner signs up, builds a budget and moves its data", async ({ page }) => {
 
   await open("Budget");
   await expect(page.getByText("€1,500.00left each month")).toBeVisible();
-  await expect(page.getByText("Subscriptions take 40% of your income.")).toBeVisible();
+  await expect(page.getByText("Spending takes 40% of your income.")).toBeVisible();
   await expect(page.locator("svg text").filter({ hasText: "Left over" })).toBeVisible();
   await expect(page.getByRole("row", { name: "Real estate" })).toContainText("38%");
+
+  // Everyday spending counts once it is estimated, on top of subscriptions.
+  const addEstimate = async (category: string, amount: string) => {
+    await page.getByLabel("Category").fill(category);
+    await page.getByLabel("Amount per month").fill(amount);
+    await page.getByRole("button", { name: "Add estimate" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: category })).toBeVisible();
+    await expect(page.getByLabel("Category")).toHaveValue("");
+  };
+  await addEstimate("Food", "400");
+  await addEstimate("car", "100");
+  await expect(page.getByText("€1,000.00left each month")).toBeVisible();
+  await expect(page.getByText("Includes €500.00 of estimates.")).toBeVisible();
+  await expect(page.getByRole("row", { name: "Car" })).toContainText(
+    "€50.00 subscriptions, €100.00 estimate",
+  );
+  await page.getByRole("button", { name: "Edit Food estimate" }).click();
+  await page.getByLabel("Amount per month").fill("300");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("€1,100.00left each month")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Delete Car estimate" }).click();
+  await expect(page.getByText("€1,200.00left each month")).toBeVisible();
 
   await open("Data");
   const downloading = page.waitForEvent("download");
@@ -105,7 +128,9 @@ test("owner signs up, builds a budget and moves its data", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("This isn't an Open Wallet export");
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByLabel("Export file").setInputFiles(file);
-  await expect(page.getByRole("status")).toContainText("1 income, 2 subscriptions and 1 account");
+  await expect(page.getByRole("status")).toContainText(
+    "1 income, 2 subscriptions, 1 estimate and 1 account",
+  );
   await open("Budget");
-  await expect(page.getByText("€1,500.00left each month")).toBeVisible();
+  await expect(page.getByText("€1,200.00left each month")).toBeVisible();
 });

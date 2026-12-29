@@ -2,7 +2,10 @@ import {
   type BankAccount,
   bankAccountSchema,
   type CreateBankAccount,
+  type Estimate,
+  type EstimateInput,
   type ExportFile,
+  estimateSchema,
   type Income,
   type IncomeInput,
   incomeSchema,
@@ -68,5 +71,16 @@ export const saveIncome = (input: IncomeInput, id?: string) =>
   id ? send("PUT", `/incomes/${id}`, input) : send("POST", "/incomes", input);
 
 export const deleteIncome = (id: string) => request(`/incomes/${id}`, { method: "DELETE" });
+
+export const estimatesQuery = queryOptions({
+  queryKey: ["estimates"],
+  queryFn: async (): Promise<Estimate[]> =>
+    z.array(estimateSchema).parse(await request("/estimates")),
+});
+
+/** Replaces the category's existing estimate in this currency, if there is one. */
+export const saveEstimate = (input: EstimateInput) => send("PUT", "/estimates", input);
+
+export const deleteEstimate = (id: string) => request(`/estimates/${id}`, { method: "DELETE" });
 
 export const importData = (file: ExportFile) => send("POST", "/import", file);

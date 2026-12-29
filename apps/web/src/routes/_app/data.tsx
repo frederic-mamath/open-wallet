@@ -31,8 +31,8 @@ function DataPage() {
   const load = useMutation({
     mutationFn: async (file: File) => {
       const data = await readExportFile(file);
-      const { accounts, incomes, subscriptions } = data;
-      const summary = `${count(incomes, "income")}, ${count(subscriptions, "subscription")} and ${count(accounts, "account")}`;
+      const { accounts, incomes, subscriptions, estimates } = data;
+      const summary = `${count(incomes, "income")}, ${count(subscriptions, "subscription")}, ${count(estimates, "estimate")} and ${count(accounts, "account")}`;
       if (!window.confirm(`Replace everything in Open Wallet with ${summary} from this file?`)) {
         return null;
       }
@@ -53,7 +53,7 @@ function DataPage() {
       <h1 className="text-2xl font-semibold tracking-tight">Data</h1>
       <h2 className="mt-8 text-lg font-semibold">Export</h2>
       <p className="mt-1 mb-4 text-muted-foreground">
-        Download your income, subscriptions and accounts as one JSON file.
+        Download your income, subscriptions, estimates and accounts as one JSON file.
       </p>
       <Button asChild>
         <a href="/api/export" download>

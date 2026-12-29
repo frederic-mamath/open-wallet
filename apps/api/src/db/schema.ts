@@ -111,3 +111,19 @@ export const income = pgTable(
   },
   (t) => [index().on(t.userId)],
 );
+
+export const estimate = pgTable(
+  "estimate",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => category.id),
+    /** One month of everyday spending, in minor units of the currency. Always positive. */
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    currency: text("currency").notNull(),
+    createdAt,
+  },
+  (t) => [unique().on(t.categoryId, t.currency), index().on(t.userId)],
+);

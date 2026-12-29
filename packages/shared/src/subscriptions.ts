@@ -1,20 +1,9 @@
 import { z } from "zod";
+import { categoryNameSchema } from "./categories";
 import { recurringInputSchema, yearlyAmount } from "./recurring";
 
-/** Offered as suggestions. Any other name can be typed in. */
-export const suggestedCategories = [
-  "Real estate",
-  "Car",
-  "Food",
-  "Utilities",
-  "Insurance",
-  "Phone and internet",
-  "Entertainment",
-  "Health",
-];
-
 export const subscriptionInputSchema = recurringInputSchema.extend({
-  category: z.string().trim().min(1, "Enter a category").max(50),
+  category: categoryNameSchema,
 });
 export type SubscriptionInput = z.infer<typeof subscriptionInputSchema>;
 

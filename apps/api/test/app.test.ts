@@ -204,6 +204,7 @@ it("imports an export, replacing only the owner's data", async () => {
       { name: "Fuel card", category: "Car", ...money },
       { name: "Rent", category: "Real estate", ...money },
     ],
+    estimates: [{ category: "Car", amountMinor: 8_000, currency: "EUR" }],
   };
 
   expect((await load(file)).statusCode).toBe(204);
@@ -216,6 +217,36 @@ it("imports an export, replacing only the owner's data", async () => {
   expect((await load(broken)).statusCode).toBe(400);
   expect(await exported()).toEqual(file);
 
+  // Files exported before estimates existed still work.
+  const { estimates: _, ...older } = file;
+  expect((await load(older)).statusCode).toBe(204);
+  expect(await exported()).toEqual({ ...file, estimates: [] });
+
   expect(await connection.db.$count(subscription)).toBe(3); // two imported, one of another user
   expect((await app.inject("/api/export")).statusCode).toBe(401);
+});
+
+it("keeps one estimate per category and currency", async () => {
+  const headers = { cookie };
+  const save = (payload: object) =>
+    app.inject({ method: "PUT", url: "/api/estimates", headers, payload });
+  const list = async () => (await app.inject({ url: "/api/estimates", headers })).json();
+
+  expect((await save({ category: "Food", amountMinor: 40_000, currency: "EUR" })).statusCode).toBe(
+    204,
+  );
+  await save({ category: "food", amountMinor: 45_000, currency: "EUR" });
+  await save({ category: "Food", amountMinor: 1_000, currency: "USD" });
+  expect(await list()).toMatchObject([
+    { category: "Food", amountMinor: 45_000, currency: "EUR" },
+    { category: "Food", amountMinor: 1_000, currency: "USD" },
+  ]);
+  expect((await save({ category: "Food", amountMinor: 0, currency: "EUR" })).statusCode).toBe(400);
+
+  const [first] = await list();
+  const url = `/api/estimates/${first.id}`;
+  expect((await app.inject({ method: "DELETE", url, headers })).statusCode).toBe(204);
+  expect((await app.inject({ method: "DELETE", url, headers })).statusCode).toBe(404);
+  expect(await list()).toHaveLength(1);
+  expect((await app.inject("/api/estimates")).statusCode).toBe(401);
 });
