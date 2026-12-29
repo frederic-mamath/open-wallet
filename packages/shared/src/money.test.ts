@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, parseAmount } from "./money";
+import { formatMoney, parseAmount, toAmountInput } from "./money";
 
 describe("parseAmount", () => {
   it.each([
@@ -23,4 +23,12 @@ describe("parseAmount", () => {
 it("formats minor units", () => {
   expect(formatMoney(-123456, "EUR", "en-US")).toBe("-€1,234.56");
   expect(formatMoney(1500, "JPY", "en-US")).toBe("¥1,500");
+});
+
+it.each([
+  [1299, "EUR"],
+  [5, "EUR"],
+  [1500, "JPY"],
+])("round-trips %s %s through a form field", (minor, currency) => {
+  expect(parseAmount(toAmountInput(minor, currency), currency)).toBe(minor);
 });

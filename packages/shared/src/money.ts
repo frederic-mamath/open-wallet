@@ -29,3 +29,9 @@ export function formatMoney(minor: number, currency: string, locale?: string): s
     minor / 10 ** minorUnitDigits(currency),
   );
 }
+
+/** The inverse of parseAmount, for filling in a form field. */
+export function toAmountInput(minor: number, currency: string): string {
+  const digits = minorUnitDigits(currency);
+  return (minor / 10 ** digits).toFixed(digits);
+}

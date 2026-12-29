@@ -1,10 +1,4 @@
-import {
-  accountTypes,
-  type BankAccount,
-  createBankAccountSchema,
-  currencySchema,
-  parseAmount,
-} from "@open-wallet/shared";
+import { accountTypes, type BankAccount, createBankAccountSchema } from "@open-wallet/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -12,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { accountsQuery, createAccount } from "@/lib/api";
+import { readMoney } from "@/lib/read-money";
 
 export const accountTypeLabels: Record<BankAccount["type"], string> = {
   checking: "Checking",
@@ -22,20 +17,13 @@ export const accountTypeLabels: Record<BankAccount["type"], string> = {
 };
 
 function readForm(form: FormData) {
-  const currency = String(form.get("currency")).trim().toUpperCase();
-  if (!currencySchema.safeParse(currency).success) {
-    throw new Error("Enter a three-letter currency code, such as EUR.");
-  }
-  const openingBalanceMinor = parseAmount(String(form.get("balance")), currency);
-  if (openingBalanceMinor === null) {
-    throw new Error("Enter the balance as a plain number, such as 1234.56.");
-  }
+  const { currency, minor } = readMoney(form.get("balance"), form.get("currency"));
   return createBankAccountSchema.parse({
     name: form.get("name"),
     institution: String(form.get("institution")).trim() || undefined,
     type: form.get("type"),
     currency,
-    openingBalanceMinor,
+    openingBalanceMinor: minor,
   });
 }
 

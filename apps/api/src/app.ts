@@ -5,6 +5,7 @@ import { ZodError } from "zod";
 import { type Auth, CLIENT_IP_HEADER, hasOwner } from "./auth";
 import type { Database } from "./db/client";
 import { accountRoutes } from "./routes/accounts";
+import { subscriptionRoutes } from "./routes/subscriptions";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -85,6 +86,7 @@ export async function buildApp({ db, auth, appUrl, webRoot, server }: AppOptions
         request.userId = session.user.id;
       });
       accountRoutes(scope, db);
+      subscriptionRoutes(scope, db);
     },
     { prefix: "/api" },
   );

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { buildApp } from "../src/app";
 import { createAuth } from "../src/auth";
 import { connectDatabase } from "../src/db/client";
-import { bankAccount, transaction, user } from "../src/db/schema";
+import { bankAccount, category, subscription, transaction, user } from "../src/db/schema";
 
 // Each run gets its own throwaway database on this server (`pnpm db:up` starts it).
 const serverUrl =
@@ -100,4 +100,71 @@ it("computes balances, ignores duplicate imports and hides other users' accounts
 
   const list = await app.inject({ url: "/api/accounts", headers: { cookie } });
   expect(list.json()).toMatchObject([{ name: "Main", institution: null, balanceMinor: 7_450 }]);
+});
+
+it("creates, edits and deletes subscriptions, reusing categories", async () => {
+  const send = (method: "POST" | "PUT" | "DELETE", url: string, payload?: object) =>
+    app.inject({ method, url, headers: { cookie }, payload });
+  const list = async () =>
+    (await app.inject({ url: "/api/subscriptions", headers: { cookie } })).json();
+  const rent = {
+    name: "Rent",
+    category: "Real estate",
+    amountMinor: 90_000,
+    currency: "EUR",
+    frequency: "monthly",
+  };
+
+  const created = await send("POST", "/api/subscriptions", rent);
+  expect(created.statusCode).toBe(201);
+  const { id } = created.json();
+  const second = { ...rent, name: "Building fees", category: "real ESTATE" };
+  expect((await send("POST", "/api/subscriptions", second)).statusCode).toBe(201);
+  // The existing spelling wins, so one category never splits into two.
+  expect((await list()).map((s: { category: string }) => s.category)).toEqual([
+    "Real estate",
+    "Real estate",
+  ]);
+
+  const edited = { ...rent, category: "Car", amountMinor: 5_000, frequency: "weekly" };
+  expect((await send("PUT", `/api/subscriptions/${id}`, edited)).statusCode).toBe(204);
+  expect(await list()).toContainEqual({ id, ...edited });
+
+  expect((await send("POST", "/api/subscriptions", { ...rent, amountMinor: 0 })).statusCode).toBe(
+    400,
+  );
+  expect((await send("DELETE", "/api/subscriptions/not-an-id")).statusCode).toBe(400);
+
+  expect((await send("DELETE", `/api/subscriptions/${id}`)).statusCode).toBe(204);
+  expect((await send("DELETE", `/api/subscriptions/${id}`)).statusCode).toBe(404);
+  expect(await list()).toHaveLength(1);
+});
+
+it("keeps other users' subscriptions out of reach", async () => {
+  const { db } = connection;
+  await db.insert(user).values({ id: "third", name: "Third", email: "third@example.com" });
+  const [theirs] = await db
+    .insert(category)
+    .values({ userId: "third", name: "Secret" })
+    .returning();
+  if (!theirs) throw new Error("Category was not created");
+  const values = {
+    name: "Private",
+    amountMinor: 100,
+    currency: "EUR",
+    frequency: "monthly",
+  } as const;
+  const [row] = await db
+    .insert(subscription)
+    .values({ ...values, userId: "third", categoryId: theirs.id })
+    .returning();
+  const url = `/api/subscriptions/${row?.id}`;
+
+  const list = await app.inject({ url: "/api/subscriptions", headers: { cookie } });
+  expect(list.body).not.toContain("Private");
+  const payload = { ...values, category: "Car" };
+  const put = await app.inject({ method: "PUT", url, headers: { cookie }, payload });
+  expect(put.statusCode).toBe(404);
+  const del = await app.inject({ method: "DELETE", url, headers: { cookie } });
+  expect(del.statusCode).toBe(404);
 });

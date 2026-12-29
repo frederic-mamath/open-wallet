@@ -1,4 +1,4 @@
-import { accountTypes } from "@open-wallet/shared";
+import { accountTypes, type Frequency, frequencies } from "@open-wallet/shared";
 import {
   bigint,
   date,
@@ -72,4 +72,27 @@ export const transaction = pgTable(
     index().on(t.categoryId),
     index().on(t.transferId),
   ],
+);
+
+export const paymentFrequency = pgEnum(
+  "payment_frequency",
+  frequencies as [Frequency, ...Frequency[]],
+);
+
+export const subscription = pgTable(
+  "subscription",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => category.id),
+    name: text("name").notNull(),
+    /** Price of one payment, in minor units of the currency. Always positive. */
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    currency: text("currency").notNull(),
+    frequency: paymentFrequency("frequency").notNull(),
+    createdAt,
+  },
+  (t) => [index().on(t.userId), index().on(t.categoryId)],
 );

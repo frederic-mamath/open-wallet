@@ -1,4 +1,11 @@
-import { type BankAccount, bankAccountSchema, type CreateBankAccount } from "@open-wallet/shared";
+import {
+  type BankAccount,
+  bankAccountSchema,
+  type CreateBankAccount,
+  type Subscription,
+  type SubscriptionInput,
+  subscriptionSchema,
+} from "@open-wallet/shared";
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import { createAuthClient } from "better-auth/react";
 import { z } from "zod";
@@ -24,10 +31,25 @@ export const accountsQuery = queryOptions({
     z.array(bankAccountSchema).parse(await request("/accounts")),
 });
 
-export function createAccount(input: CreateBankAccount) {
-  return request("/accounts", {
-    method: "POST",
+export const subscriptionsQuery = queryOptions({
+  queryKey: ["subscriptions"],
+  queryFn: async (): Promise<Subscription[]> =>
+    z.array(subscriptionSchema).parse(await request("/subscriptions")),
+});
+
+function send(method: "POST" | "PUT", path: string, input: unknown) {
+  return request(path, {
+    method,
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
   });
 }
+
+export const createAccount = (input: CreateBankAccount) => send("POST", "/accounts", input);
+
+/** Updates the subscription with this id, or creates one when there is no id. */
+export const saveSubscription = (input: SubscriptionInput, id?: string) =>
+  id ? send("PUT", `/subscriptions/${id}`, input) : send("POST", "/subscriptions", input);
+
+export const deleteSubscription = (id: string) =>
+  request(`/subscriptions/${id}`, { method: "DELETE" });

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("owner signs up, adds an account and signs back in", async ({ page }) => {
+test("owner signs up, tracks an account and manages subscriptions", async ({ page }) => {
   const email = "owner@example.com";
   const password = "correct horse battery";
 
@@ -15,7 +15,7 @@ test("owner signs up, adds an account and signs back in", async ({ page }) => {
   await page.getByLabel("Name").fill("Main account");
   await page.getByLabel("Opening balance").fill("1.234,56");
   await page.getByRole("button", { name: "Add account" }).click();
-  await expect(page.getByRole("alert")).toContainText("Enter the balance as a plain number");
+  await expect(page.getByRole("alert")).toContainText("Enter the amount as a plain number");
 
   await page.getByLabel("Opening balance").fill("1 234,56");
   await page.getByRole("button", { name: "Add account" }).click();
@@ -34,4 +34,34 @@ test("owner signs up, adds an account and signs back in", async ({ page }) => {
 
   await page.reload();
   await expect(page.getByRole("listitem")).toContainText("Main account");
+
+  await page.getByRole("link", { name: "Subscriptions" }).click();
+  await expect(page.getByText("No subscriptions yet.")).toBeVisible();
+  const add = async (name: string, category: string, amount: string, paid: string) => {
+    await page.getByLabel("Name").fill(name);
+    await page.getByLabel("Category").fill(category);
+    await page.getByLabel("Amount").fill(amount);
+    await page.getByLabel("Paid").selectOption({ label: paid });
+    await page.getByRole("button", { name: "Add subscription" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: name })).toBeVisible();
+    await expect(page.getByLabel("Name")).toHaveValue("");
+  };
+  await add("Rent", "Real estate", "900", "Every month");
+  await add("Car insurance", "Car", "600", "Every year");
+  await add("Vegetable box", "Food", "15", "Every week");
+  await expect(page.getByText("€1,015.00")).toBeVisible();
+  await expect(page.getByText("€12,180.00 per year")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Car" })).toContainText("€50.00 per month");
+
+  await page.getByRole("button", { name: "Edit Rent" }).click();
+  await expect(page.getByLabel("Amount")).toHaveValue("900.00");
+  await page.getByLabel("Amount").fill("950");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("€1,065.00")).toBeVisible();
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Delete Vegetable box" }).click();
+  await expect(page.getByText("Vegetable box")).toBeHidden();
+  await page.reload();
+  await expect(page.getByText("€1,000.00")).toBeVisible();
 });

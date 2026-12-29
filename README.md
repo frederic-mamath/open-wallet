@@ -3,8 +3,9 @@
 Self-hosted tracking of your bank accounts: what comes in, what goes out. Your data stays on your
 machine.
 
-**Status: early development.** You can sign in, add accounts and see their balances. Importing
-transactions, categories and monthly reports are not built yet.
+**Status: early development.** You can add accounts and see their balances, and track
+subscriptions by category with their monthly and yearly cost. Importing transactions and monthly
+reports are not built yet.
 
 ## Run it with Docker
 
