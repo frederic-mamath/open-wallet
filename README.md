@@ -5,8 +5,8 @@ machine.
 
 **Status: early development.** Enter your income, subscriptions and
 monthly estimates for everyday spending, and a Sankey chart shows where the money goes and what is
-left each month. You can also list accounts with their balances. Importing bank transactions is not
-built yet.
+left each month. Import your bank's CSV export to see what really happened next to that plan, month
+by month. Only BoursoBank exports are read so far.
 
 ## Run it with Docker
 
@@ -31,6 +31,13 @@ Leave the app bound to `127.0.0.1` and let Tailscale forward to it. In `.env`, s
 ```bash
 tailscale serve --bg --http=3000 http://127.0.0.1:3000
 ```
+
+### Import bank transactions
+
+On the **Data** page, choose a CSV exported from BoursoBank. Lines already imported are skipped, so
+exports may overlap. Then say on the **Transactions** page how each payee counts: income, spending
+with a category, savings and investing, or a transfer between your own accounts. Each choice is
+remembered for later imports. The **Budget** page then has an **Actual** view beside the plan.
 
 ### Move your data
 
@@ -66,7 +73,10 @@ Migrations run when the API starts.
 
 - Amounts are integers in the currency's minor unit (cents). Never use floats.
 - Imported rows carry an `import_key`, unique per account, so re-importing a file adds nothing.
-- Both sides of a transfer between your own accounts share a `transfer_id`, so reports can skip them.
+- Every transaction has a kind. Transfers between your own accounts are left out of every total.
+- Rules are keyed on the payee, the bank's tidied name, because raw labels often contain a date.
+- Until a payee has a rule, the import guesses one way of counting for the whole payee from the
+  bank's categories, so a refund from a shop lowers that shop's category instead of adding income.
 - Never commit real bank exports. Test fixtures must be made up and named `*.example.csv`.
 
 ## Licence

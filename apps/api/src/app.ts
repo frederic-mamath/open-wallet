@@ -9,6 +9,7 @@ import { dataRoutes } from "./routes/data";
 import { estimateRoutes } from "./routes/estimates";
 import { incomeRoutes } from "./routes/incomes";
 import { subscriptionRoutes } from "./routes/subscriptions";
+import { transactionRoutes } from "./routes/transactions";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -92,6 +93,7 @@ export async function buildApp({ db, auth, appUrl, webRoot, server }: AppOptions
       subscriptionRoutes(scope, db);
       incomeRoutes(scope, db);
       estimateRoutes(scope, db);
+      transactionRoutes(scope, db);
       dataRoutes(scope, db);
     },
     { prefix: "/api" },

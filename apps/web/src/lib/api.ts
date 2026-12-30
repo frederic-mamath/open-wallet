@@ -6,12 +6,17 @@ import {
   type EstimateInput,
   type ExportFile,
   estimateSchema,
+  type ImportResult,
   type Income,
   type IncomeInput,
+  importResultSchema,
   incomeSchema,
+  type PayeeRule,
   type Subscription,
   type SubscriptionInput,
   subscriptionSchema,
+  type Transaction,
+  transactionSchema,
 } from "@open-wallet/shared";
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import { createAuthClient } from "better-auth/react";
@@ -84,3 +89,16 @@ export const saveEstimate = (input: EstimateInput) => send("PUT", "/estimates", 
 export const deleteEstimate = (id: string) => request(`/estimates/${id}`, { method: "DELETE" });
 
 export const importData = (file: ExportFile) => send("POST", "/import", file);
+
+export const transactionsQuery = queryOptions({
+  queryKey: ["transactions"],
+  queryFn: async (): Promise<Transaction[]> =>
+    z.array(transactionSchema).parse(await request("/transactions")),
+});
+
+/** Adds the lines of a bank's CSV export that aren't there yet. */
+export const importBankCsv = async (csv: string): Promise<ImportResult> =>
+  importResultSchema.parse(await send("POST", "/transactions/import", { csv }));
+
+/** Decides how every transaction with this payee counts, including later imports. */
+export const savePayeeRule = (rule: PayeeRule) => send("PUT", "/transactions/rules", rule);

@@ -16,6 +16,7 @@ import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
 import { Route as AppDataRouteImport } from './routes/_app/data'
 import { Route as AppIncomeRouteImport } from './routes/_app/income'
 import { Route as AppSubscriptionsRouteImport } from './routes/_app/subscriptions'
+import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -51,6 +52,11 @@ const AppSubscriptionsRoute = AppSubscriptionsRouteImport.update({
   path: '/subscriptions',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTransactionsRoute = AppTransactionsRouteImport.update({
+  id: '/transactions',
+  path: '/transactions',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/data': typeof AppDataRoute
   '/income': typeof AppIncomeRoute
   '/subscriptions': typeof AppSubscriptionsRoute
+  '/transactions': typeof AppTransactionsRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/data': typeof AppDataRoute
   '/income': typeof AppIncomeRoute
   '/subscriptions': typeof AppSubscriptionsRoute
+  '/transactions': typeof AppTransactionsRoute
   '/': typeof AppIndexRoute
 }
 export interface FileRoutesById {
@@ -76,14 +84,28 @@ export interface FileRoutesById {
   '/_app/data': typeof AppDataRoute
   '/_app/income': typeof AppIncomeRoute
   '/_app/subscriptions': typeof AppSubscriptionsRoute
+  '/_app/transactions': typeof AppTransactionsRoute
   '/_app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/login' | '/accounts' | '/data' | '/income' | '/subscriptions'
+    | '/'
+    | '/login'
+    | '/accounts'
+    | '/data'
+    | '/income'
+    | '/subscriptions'
+    | '/transactions'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/accounts' | '/data' | '/income' | '/subscriptions' | '/'
+  to:
+    | '/login'
+    | '/accounts'
+    | '/data'
+    | '/income'
+    | '/subscriptions'
+    | '/transactions'
+    | '/'
   id:
     | '__root__'
     | '/_app'
@@ -92,6 +114,7 @@ export interface FileRouteTypes {
     | '/_app/data'
     | '/_app/income'
     | '/_app/subscriptions'
+    | '/_app/transactions'
     | '/_app/'
   fileRoutesById: FileRoutesById
 }
@@ -151,6 +174,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSubscriptionsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/transactions': {
+      id: '/_app/transactions'
+      path: '/transactions'
+      fullPath: '/transactions'
+      preLoaderRoute: typeof AppTransactionsRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -159,6 +189,7 @@ interface AppRouteChildren {
   AppDataRoute: typeof AppDataRoute
   AppIncomeRoute: typeof AppIncomeRoute
   AppSubscriptionsRoute: typeof AppSubscriptionsRoute
+  AppTransactionsRoute: typeof AppTransactionsRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
@@ -167,6 +198,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDataRoute: AppDataRoute,
   AppIncomeRoute: AppIncomeRoute,
   AppSubscriptionsRoute: AppSubscriptionsRoute,
+  AppTransactionsRoute: AppTransactionsRoute,
   AppIndexRoute: AppIndexRoute,
 }
 

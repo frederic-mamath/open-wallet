@@ -1,4 +1,4 @@
-import { accountTypes, type Frequency, frequencies } from "@open-wallet/shared";
+import { accountTypes, type Frequency, frequencies, transactionKinds } from "@open-wallet/shared";
 import {
   bigint,
   date,
@@ -48,6 +48,8 @@ export const category = pgTable(
   (t) => [unique().on(t.userId, t.name)],
 );
 
+export const transactionKind = pgEnum("transaction_kind", transactionKinds);
+
 export const transaction = pgTable(
   "transaction",
   {
@@ -58,10 +60,11 @@ export const transaction = pgTable(
     categoryId: uuid("category_id").references(() => category.id, { onDelete: "set null" }),
     bookedOn: date("booked_on").notNull(),
     label: text("label").notNull(),
+    /** The bank's tidied name for the other party. Rules are keyed on it. */
+    payee: text("payee").notNull(),
+    kind: transactionKind("kind").notNull(),
     /** Minor units of the bank account's currency. Negative means money going out. */
     amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
-    /** Shared by both sides of a transfer between own accounts, so reports can skip them. */
-    transferId: uuid("transfer_id"),
     /** Identifies the source row, so importing the same file twice adds nothing. */
     importKey: text("import_key"),
     createdAt,
@@ -70,7 +73,7 @@ export const transaction = pgTable(
     unique().on(t.bankAccountId, t.importKey),
     index().on(t.bankAccountId, t.bookedOn),
     index().on(t.categoryId),
-    index().on(t.transferId),
+    index().on(t.payee),
   ],
 );
 
@@ -126,4 +129,18 @@ export const estimate = pgTable(
     createdAt,
   },
   (t) => [unique().on(t.categoryId, t.currency), index().on(t.userId)],
+);
+
+/** The owner's decision on how one payee's transactions count, applied to later imports too. */
+export const payeeRule = pgTable(
+  "payee_rule",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    payee: text("payee").notNull(),
+    kind: transactionKind("kind").notNull(),
+    categoryId: uuid("category_id").references(() => category.id, { onDelete: "set null" }),
+    createdAt,
+  },
+  (t) => [unique().on(t.userId, t.payee)],
 );

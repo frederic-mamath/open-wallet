@@ -29,6 +29,20 @@
       "when": 1798548835393,
       "tag": "0003_estimates",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798568021353,
+      "tag": "0004_transactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798568021985,
+      "tag": "0005_drop_transfer_id",
+      "breakpoints": true
     }
   ]
 }

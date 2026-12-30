@@ -1,9 +1,10 @@
 import { exportFileSchema } from "@open-wallet/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { type ChangeEvent, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { importData } from "@/lib/api";
+import { importBankCsv, importData } from "@/lib/api";
+import { formatDay } from "@/lib/format";
 
 export const Route = createFileRoute("/_app/data")({ component: DataPage });
 
@@ -31,8 +32,8 @@ function DataPage() {
   const load = useMutation({
     mutationFn: async (file: File) => {
       const data = await readExportFile(file);
-      const { accounts, incomes, subscriptions, estimates } = data;
-      const summary = `${count(incomes, "income")}, ${count(subscriptions, "subscription")}, ${count(estimates, "estimate")} and ${count(accounts, "account")}`;
+      const { accounts, incomes, subscriptions, estimates, transactions } = data;
+      const summary = `${count(incomes, "income")}, ${count(subscriptions, "subscription")}, ${count(estimates, "estimate")}, ${count(transactions, "transaction")} and ${count(accounts, "account")}`;
       if (!window.confirm(`Replace everything in Open Wallet with ${summary} from this file?`)) {
         return null;
       }
@@ -51,9 +52,10 @@ function DataPage() {
   return (
     <div className="max-w-xl">
       <h1 className="text-2xl font-semibold tracking-tight">Data</h1>
+      <BankImport />
       <h2 className="mt-8 text-lg font-semibold">Export</h2>
       <p className="mt-1 mb-4 text-muted-foreground">
-        Download your income, subscriptions, estimates and accounts as one JSON file.
+        Download everything in Open Wallet as one JSON file, bank transactions included.
       </p>
       <Button asChild>
         <a href="/api/export" download>
@@ -86,5 +88,67 @@ function DataPage() {
         </p>
       )}
     </div>
+  );
+}
+
+/** Brings in a bank's own CSV export. Lines that are already there are skipped. */
+function BankImport() {
+  const client = useQueryClient();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const load = useMutation({
+    mutationFn: async (file: File) => {
+      const result = await importBankCsv(await file.text());
+      await client.invalidateQueries();
+      return result;
+    },
+  });
+
+  function choose(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) load.mutate(file);
+  }
+
+  const result = load.data;
+  const transactions = (n: number) => `${n} ${n === 1 ? "transaction" : "transactions"}`;
+  return (
+    <>
+      <h2 className="mt-8 text-lg font-semibold">Bank transactions</h2>
+      <p className="mt-1 mb-4 text-muted-foreground">
+        Add a CSV exported from BoursoBank. Transactions you already imported are skipped, so
+        exports may overlap.
+      </p>
+      <Button disabled={load.isPending} onClick={() => inputRef.current?.click()}>
+        {load.isPending ? "Importing…" : "Import bank CSV"}
+      </Button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="text/csv,.csv"
+        aria-label="Bank CSV file"
+        className="hidden"
+        onChange={choose}
+      />
+      {load.error && (
+        <p role="alert" className="mt-4 text-sm text-destructive">
+          {load.error.message}
+        </p>
+      )}
+      {result && (
+        <p role="status" className="mt-4 text-sm">
+          {result.imported === 0
+            ? `Nothing new. All ${transactions(result.alreadyThere)} were already there.`
+            : `Imported ${transactions(result.imported)} from ${formatDay(result.from)} to ${formatDay(result.to)} into ${result.accounts.join(" and ")}.`}
+          {result.imported > 0 &&
+            result.alreadyThere > 0 &&
+            ` ${result.alreadyThere} more ${result.alreadyThere === 1 ? "was" : "were"} already there.`}{" "}
+          {result.imported > 0 && (
+            <Link to="/transactions" className="text-primary underline underline-offset-4">
+              Sort them
+            </Link>
+          )}
+        </p>
+      )}
+    </>
   );
 }

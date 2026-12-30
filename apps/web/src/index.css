@@ -24,6 +24,8 @@
   /* Chart roles. Good and critical only ever mean how the budget is doing. */
   --chart-income: light-dark(#257de0, #338ced);
   --chart-spending: light-dark(#7c827f, #8b918e);
+  /* Money set aside: neither spent nor left over. */
+  --chart-saving: light-dark(#b0409f, #bd55b0);
   --chart-good: #0aac23;
   --chart-critical: #dc3c3d;
 }

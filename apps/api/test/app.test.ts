@@ -87,6 +87,8 @@ it("computes balances, ignores duplicate imports and hides other users' accounts
     bankAccountId: created.json().id,
     bookedOn: "2026-01-15",
     label: "Groceries",
+    payee: "Grocer",
+    kind: "spending" as const,
     amountMinor: -2_550,
     importKey: "row-1",
   };
@@ -205,6 +207,19 @@ it("imports an export, replacing only the owner's data", async () => {
       { name: "Rent", category: "Real estate", ...money },
     ],
     estimates: [{ category: "Car", amountMinor: 8_000, currency: "EUR" }],
+    transactions: [
+      {
+        account: 0,
+        bookedOn: "2026-01-02",
+        label: "CARD 01/01 GARAGE",
+        payee: "Garage",
+        amountMinor: -500,
+        kind: "spending",
+        category: "Car",
+        importKey: "2026-01-02|-500|CARD 01/01 GARAGE|0",
+      },
+    ],
+    payeeRules: [{ payee: "Garage", kind: "spending", category: "Car" }],
   };
 
   expect((await load(file)).statusCode).toBe(204);
@@ -217,10 +232,14 @@ it("imports an export, replacing only the owner's data", async () => {
   expect((await load(broken)).statusCode).toBe(400);
   expect(await exported()).toEqual(file);
 
-  // Files exported before estimates existed still work.
-  const { estimates: _, ...older } = file;
+  const orphan = { ...file, transactions: [{ ...file.transactions[0], account: 1 }] };
+  expect((await load(orphan)).statusCode).toBe(400);
+  expect(await exported()).toEqual(file);
+
+  // Files exported before estimates and bank imports existed still work.
+  const { estimates: _, transactions: __, payeeRules: ___, ...older } = file;
   expect((await load(older)).statusCode).toBe(204);
-  expect(await exported()).toEqual({ ...file, estimates: [] });
+  expect(await exported()).toEqual({ ...file, estimates: [], transactions: [], payeeRules: [] });
 
   expect(await connection.db.$count(subscription)).toBe(3); // two imported, one of another user
   expect((await app.inject("/api/export")).statusCode).toBe(401);
@@ -249,4 +268,85 @@ it("keeps one estimate per category and currency", async () => {
   expect((await app.inject({ method: "DELETE", url, headers })).statusCode).toBe(404);
   expect(await list()).toHaveLength(1);
   expect((await app.inject("/api/estimates")).statusCode).toBe(401);
+});
+
+it("imports a bank export once, sorts it by rule and matches the bank's balance", async () => {
+  const headers = { cookie };
+  const header =
+    '"Date Opération";"Date Valeur";Libellé;"Libellé Suggéré";Catégorie;"Catégorie Parente";Solde;Commentaire;"Numéro Compte";"Libellé Compte";Solde;Pointage';
+  const line = (date: string, payee: string, parent: string, amount: string, balance: string) =>
+    `${date};${date};"VIR ${payee}";${payee};x;"${parent}";"${amount}";;000123;Courant;${balance};Non`;
+  const november = [
+    header,
+    line("2026-11-30", "Shop", "Vie quotidienne", "-1 499,00", "1982.78"),
+    line("2026-11-17", "Broker", "Virements émis", "-340,00", "3481.78"),
+    line("2026-11-03", "Employer", "Santé", "3 411,90", "3821.78"),
+  ].join("\n");
+  const load = (csv: string) =>
+    app.inject({ method: "POST", url: "/api/transactions/import", headers, payload: { csv } });
+  const list = async () => (await app.inject({ url: "/api/transactions", headers })).json();
+  const balance = async () =>
+    (await app.inject({ url: "/api/accounts", headers }))
+      .json()
+      .find((account: { name: string }) => account.name === "Courant")?.balanceMinor;
+
+  expect((await load("not,a,bank,file")).statusCode).toBe(400);
+  expect(await list()).toEqual([]);
+
+  const first = await load(november);
+  expect(first.json()).toEqual({
+    imported: 3,
+    alreadyThere: 0,
+    from: "2026-11-03",
+    to: "2026-11-30",
+    accounts: ["Courant"],
+  });
+  expect((await load(november)).json()).toMatchObject({ imported: 0, alreadyThere: 3 });
+  expect(await balance()).toBe(198_278);
+  expect(await list()).toMatchObject([
+    { payee: "Shop", kind: "spending", category: "Everyday", amountMinor: -149_900 },
+    { payee: "Broker", kind: "spending", category: null, currency: "EUR", account: "Courant" },
+    { payee: "Employer", kind: "income", category: null },
+  ]);
+
+  const rule = (payload: object) =>
+    app.inject({ method: "PUT", url: "/api/transactions/rules", headers, payload });
+  const saving = await rule({ payee: "Broker", kind: "saving", category: "Ignored" });
+  expect(saving.json()).toEqual({ updated: 1 });
+  expect((await rule({ payee: "Shop", kind: "spending", category: "car" })).statusCode).toBe(200);
+  expect((await rule({ payee: "Shop", kind: "nonsense", category: null })).statusCode).toBe(400);
+
+  // A later export overlaps the first. Only new lines are added, already sorted by the rules.
+  const december = [
+    header,
+    line("2026-12-17", "Broker", "Virements émis", "-340,00", "1642.78"),
+    line("2026-11-30", "Shop", "Vie quotidienne", "-1 499,00", "1982.78"),
+  ].join("\n");
+  expect((await load(december)).json()).toMatchObject({ imported: 1, alreadyThere: 1 });
+  expect(await balance()).toBe(164_278);
+  // Older lines arriving afterwards leave today's balance alone.
+  const october = [header, line("2026-10-05", "Shop", "Vie quotidienne", "-20,00", "9.99")];
+  expect((await load(october.join("\n"))).json()).toMatchObject({ imported: 1 });
+  expect(await balance()).toBe(164_278);
+  expect(await list()).toMatchObject([
+    { bookedOn: "2026-12-17", payee: "Broker", kind: "saving", category: null },
+    { payee: "Shop", kind: "spending", category: "Car" },
+    { payee: "Broker", kind: "saving", category: null },
+    { payee: "Employer", kind: "income" },
+    { bookedOn: "2026-10-05", payee: "Shop", kind: "spending", category: "Car" },
+  ]);
+
+  // Everything survives an export and import.
+  const file = (await app.inject({ url: "/api/export", headers })).json();
+  expect(file.transactions).toHaveLength(5);
+  expect(file.payeeRules).toEqual([
+    { payee: "Broker", kind: "saving", category: null },
+    { payee: "Shop", kind: "spending", category: "Car" },
+  ]);
+  const restore = await app.inject({ method: "POST", url: "/api/import", headers, payload: file });
+  expect(restore.statusCode).toBe(204);
+  expect(await balance()).toBe(164_278);
+  expect((await load(december)).json()).toMatchObject({ imported: 0, alreadyThere: 2 });
+
+  expect((await app.inject("/api/transactions")).statusCode).toBe(401);
 });

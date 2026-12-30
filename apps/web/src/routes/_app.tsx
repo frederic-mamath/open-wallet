@@ -46,6 +46,9 @@ function AppLayout() {
           <Link to="/subscriptions" className={linkClass}>
             Subscriptions
           </Link>
+          <Link to="/transactions" className={linkClass}>
+            Transactions
+          </Link>
           <Link to="/accounts" className={linkClass}>
             Accounts
           </Link>
